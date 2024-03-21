@@ -74,6 +74,7 @@ TPLINK_DDM        := https://static.tp-link.com/upload/software/2024/202402/2024
 CISCO_CUCS_URL    := https://raw.githubusercontent.com/cisco/cisco-mibs/refs/heads/main/ucs-mibs
 CISCO_CUCS_URL_v2 := https://raw.githubusercontent.com/cisco/cisco-mibs/refs/heads/main/v2
 YAMAHA_URL        := https://www.rtpro.yamaha.co.jp/RT/docs/mib/
+XUPS_URL          := https://www.circitor.fr/Mibs/Mib/X/XUPS-MIB.mib
 
 CYBERPOWER_VERSION := 2.11
 CYBERPOWER_URL     := https://dl4jz3rbrsfum.cloudfront.net/software/CyberPower_MIB_v$(CYBERPOWER_VERSION).MIB.zip
@@ -565,3 +566,7 @@ $(MIBDIR)/.yamaha-rt:
 	@find $(MIBDIR) -name 'yamaha-*.mib.txt' | xargs sed -i.bak -z -E 's/(DisplayString(, PhysAddress)?[[:space:]\n]*FROM )RFC1213-MIB/\1SNMPv2-TC/'
 	@rm $(MIBDIR)/yamaha-*.mib.txt.bak
 	@touch $(MIBDIR)/.yamaha-rt
+
+$(MIBDIR)/XUPS-MIB.mib:
+	@echo ">> Downloading XUPS-MIB.mib"
+	@curl $(CURL_OPTS) $(CURL_USER_AGENT) -o $(MIBDIR)/XUPS-MIB.mib "$(XUPS_URL)"
