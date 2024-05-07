@@ -75,6 +75,7 @@ CISCO_CUCS_URL    := https://raw.githubusercontent.com/cisco/cisco-mibs/refs/hea
 CISCO_CUCS_URL_v2 := https://raw.githubusercontent.com/cisco/cisco-mibs/refs/heads/main/v2
 YAMAHA_URL        := https://www.rtpro.yamaha.co.jp/RT/docs/mib/
 XUPS_URL          := https://www.circitor.fr/Mibs/Mib/X/XUPS-MIB.mib
+XUPS_URL          := https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-network-card-ms/eaton-ups-power-mib-release-notes.txt
 
 CYBERPOWER_VERSION := 2.11
 CYBERPOWER_URL     := https://dl4jz3rbrsfum.cloudfront.net/software/CyberPower_MIB_v$(CYBERPOWER_VERSION).MIB.zip
