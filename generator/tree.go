@@ -286,7 +286,8 @@ func generateConfigModule(cfg *ModuleConfig, node *Node, nameToNode map[string]*
 	tableInstances := map[string][]string{}
 
 	// Apply type overrides for the current module.
-	for name, params := range cfg.Overrides {
+	for name := range cfg.Overrides {
+		params := cfg.Overrides[name]
 		if params.Type == "" {
 			continue
 		}
@@ -571,7 +572,8 @@ func generateConfigModule(cfg *ModuleConfig, node *Node, nameToNode map[string]*
 	}
 
 	// Apply module config overrides to their corresponding metrics.
-	for name, params := range cfg.Overrides {
+	for name := range cfg.Overrides {
+		params := cfg.Overrides[name]
 		for _, metric := range out.Metrics {
 			if name != metric.Name && name != metric.Oid {
 				continue
@@ -580,6 +582,34 @@ func generateConfigModule(cfg *ModuleConfig, node *Node, nameToNode map[string]*
 			metric.DateTimePattern = params.DateTimePattern
 			metric.Offset = params.Offset
 			metric.Scale = params.Scale
+			for _, sf := range params.ScaleFrom {
+				src, ok := nameToNode[sf.Oid]
+				if !ok {
+					return nil, fmt.Errorf("unknown scale_from object '%s' for '%s'", sf.Oid, name)
+				}
+				if parentOid(src.Oid) != parentOid(metric.Oid) {
+					return nil, fmt.Errorf("scale_from object '%s' must be in the same table as '%s'", sf.Oid, metric.Name)
+				}
+				from := &config.ScaleFrom{
+					Oid:                src.Oid,
+					ExponentMultiplier: sf.ExponentMultiplier,
+					ExponentOffset:     sf.ExponentOffset,
+				}
+				metric.ScaleFrom = append(metric.ScaleFrom, from)
+				// Make sure we walk the scale object(s), for the same
+				// instances as the metric if it is filtered.
+				if indices, found := filterMap[metric.Oid]; found {
+					for _, index := range indices {
+						needToWalk[src.Oid+"."+index+"."] = struct{}{}
+					}
+				} else if len(tableInstances[metric.Oid]) > 0 {
+					for _, index := range tableInstances[metric.Oid] {
+						needToWalk[src.Oid+index+"."] = struct{}{}
+					}
+				} else {
+					needToWalk[src.Oid] = struct{}{}
+				}
+			}
 			if params.Help != "" {
 				metric.Help = params.Help
 			}
@@ -631,6 +661,15 @@ func generateConfigModule(cfg *ModuleConfig, node *Node, nameToNode map[string]*
 		}
 	}
 	return out, nil
+}
+
+// parentOid returns the OID with its last component removed.
+func parentOid(oid string) string {
+	i := strings.LastIndex(oid, ".")
+	if i < 0 {
+		return ""
+	}
+	return oid[:i]
 }
 
 var invalidLabelCharRE = regexp.MustCompile(`[^a-zA-Z0-9_]`)

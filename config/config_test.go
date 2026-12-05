@@ -80,3 +80,104 @@ modules:
 		t.Error("BUG: module1 and module2 share the same Retries pointer!")
 	}
 }
+
+func TestScaleFromUnmarshal(t *testing.T) {
+	cases := []struct {
+		name    string
+		content string
+		wantErr string
+	}{
+		{
+			name: "valid",
+			content: `
+        scale_from:
+          - oid: 1.3.6.1.2.1.99.1.1.1.2
+            exponent_multiplier: 3
+            exponent_offset: -27
+          - oid: 1.3.6.1.2.1.99.1.1.1.3
+            exponent_multiplier: -1
+`,
+		},
+		{
+			name: "missing oid",
+			content: `
+        scale_from:
+          - exponent_multiplier: 3
+`,
+			wantErr: "scale_from requires an oid",
+		},
+		{
+			name: "leading dot",
+			content: `
+        scale_from:
+          - oid: .1.3.6.1.2
+`,
+			wantErr: "invalid scale_from oid",
+		},
+		{
+			name: "name instead of numeric oid",
+			content: `
+        scale_from:
+          - oid: entPhySensorScale
+`,
+			wantErr: "expected a numeric OID",
+		},
+		{
+			name: "unknown field",
+			content: `
+        scale_from:
+          - oid: 1.3.6.1.2
+            base: 2
+`,
+			wantErr: "field base not found",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			content := `
+modules:
+  module1:
+    metrics:
+      - name: metric1
+        oid: 1.2.3
+        type: gauge
+        help: A metric` + c.content
+			cfg := &Config{}
+			err := yaml.UnmarshalStrict([]byte(content), cfg)
+			if c.wantErr == "" {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				sf := cfg.Modules["module1"].Metrics[0].ScaleFrom
+				if len(sf) != 2 || sf[0].Oid != "1.3.6.1.2.1.99.1.1.1.2" || sf[0].ExponentOffset != -27 || sf[1].ExponentMultiplier != -1 {
+					t.Fatalf("unexpected scale_from: %+v", sf)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+				t.Fatalf("expected error containing %q, got %v", c.wantErr, err)
+			}
+		})
+	}
+}
+
+func TestScaleFromMultiplier(t *testing.T) {
+	cases := []struct {
+		s     ScaleFrom
+		value float64
+		want  float64
+	}{
+		{ScaleFrom{ExponentMultiplier: 3, ExponentOffset: -27}, 9, 1},
+		{ScaleFrom{ExponentMultiplier: 3, ExponentOffset: -27}, 8, 1e-3},
+		{ScaleFrom{ExponentMultiplier: 3, ExponentOffset: -27}, 17, 1e24},
+		{ScaleFrom{ExponentMultiplier: -1}, 3, 1e-3},
+		{ScaleFrom{ExponentMultiplier: -1}, -2, 1e2},
+		{ScaleFrom{}, 4, 1e4},
+	}
+	for _, c := range cases {
+		got := c.s.Multiplier(c.value)
+		if d := got/c.want - 1; d > 1e-9 || d < -1e-9 {
+			t.Errorf("%+v.Multiplier(%v) = %v, want %v", c.s, c.value, got, c.want)
+		}
+	}
+}
