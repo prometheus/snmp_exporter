@@ -1063,6 +1063,9 @@ func indexesToLabels(indexOids []int, metric *config.Metric, oidToPdu map[string
 				for _, label := range lookup.Labels {
 					prevOid = fmt.Sprintf("%s.%s", prevOid, listToOid(labelOids[label]))
 				}
+				// As for metric values, fall back to OctetString when the sub
+				// type is missing or unknown.
+				t = "OctetString"
 				if prevPdu, ok := oidToPdu[prevOid]; ok {
 					val := int(getPduValue(&prevPdu))
 					if ty, ok := typeMapping[val]; ok {
