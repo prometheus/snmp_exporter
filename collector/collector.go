@@ -87,7 +87,7 @@ func listToOid(l []int) string {
 }
 
 type ScrapeResults struct {
-	pdus []gosnmp.SnmpPDU
+	PDUs []gosnmp.SnmpPDU
 }
 
 func ScrapeTarget(snmp scraper.SNMPScraper, target string, auth *config.Auth, module *config.Module, logger *slog.Logger, metrics Metrics) (ScrapeResults, error) {
@@ -166,7 +166,7 @@ func ScrapeTarget(snmp scraper.SNMPScraper, target string, auth *config.Auth, mo
 				logger.Debug("OID not supported by target", "oids", v.Name)
 				continue
 			}
-			results.pdus = append(results.pdus, v)
+			results.PDUs = append(results.PDUs, v)
 		}
 		getOids = getOids[oids:]
 	}
@@ -176,7 +176,7 @@ func ScrapeTarget(snmp scraper.SNMPScraper, target string, auth *config.Auth, mo
 		if err != nil {
 			return results, err
 		}
-		results.pdus = append(results.pdus, pdus...)
+		results.PDUs = append(results.PDUs, pdus...)
 	}
 	return results, nil
 }
@@ -410,11 +410,11 @@ func (c Collector) collect(ch chan<- prometheus.Metric, logger *slog.Logger, cli
 	ch <- prometheus.MustNewConstMetric(
 		prometheus.NewDesc("snmp_scrape_pdus_returned", "PDUs returned from get, bulkget, and walk.", nil, moduleLabel),
 		prometheus.GaugeValue,
-		float64(len(results.pdus)),
+		float64(len(results.PDUs)),
 	)
 
-	oidToPdu := make(map[string]gosnmp.SnmpPDU, len(results.pdus))
-	for _, pdu := range results.pdus {
+	oidToPdu := make(map[string]gosnmp.SnmpPDU, len(results.PDUs))
+	for _, pdu := range results.PDUs {
 		oidToPdu[pdu.Name[1:]] = pdu
 	}
 
