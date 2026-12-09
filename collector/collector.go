@@ -918,6 +918,13 @@ func pduValueAsString(pdu *gosnmp.SnmpPDU, typ, displayHint string, metrics Metr
 	}
 }
 
+// maxIndexOctetStringLength bounds the length used when decoding a variable-length
+// OctetString/DisplayString index, as that length is taken from the SNMP response.
+// Without it, a crafted response declaring a huge length drives an unbounded
+// make([]int, length)/make([]byte, length) in splitOid, OOM-ing the exporter.
+// An OID is limited to 128 sub-identifiers (RFC 2578 section 3.5).
+const maxIndexOctetStringLength = 128
+
 // Convert oids to a string index value.
 //
 // Returns the string, the oids that were used and the oids left over.
@@ -966,6 +973,9 @@ func indexOidsAsString(indexOids []int, typ string, fixedSize int, implied bool,
 			subOid, indexOids = splitOid(indexOids, 1)
 			length = subOid[0]
 		}
+		if length > maxIndexOctetStringLength {
+			length = maxIndexOctetStringLength
+		}
 		content, indexOids := splitOid(indexOids, length)
 		subOid = append(subOid, content...)
 		parts := make([]byte, length)
@@ -985,6 +995,9 @@ func indexOidsAsString(indexOids []int, typ string, fixedSize int, implied bool,
 		if length == 0 {
 			subOid, indexOids = splitOid(indexOids, 1)
 			length = subOid[0]
+		}
+		if length > maxIndexOctetStringLength {
+			length = maxIndexOctetStringLength
 		}
 		content, indexOids := splitOid(indexOids, length)
 		subOid = append(subOid, content...)
