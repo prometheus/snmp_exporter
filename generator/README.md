@@ -101,7 +101,7 @@ auths:
     auth_protocol: MD5  # MD5, SHA, SHA224, SHA256, SHA384, or SHA512. Defaults to MD5. -a option to NetSNMP.
                         # Used if security_level is authNoPriv or authPriv.
     priv_protocol: DES  # DES, AES, AES192, AES256, AES192C, or AES256C. Defaults to DES. -x option to NetSNMP.
-                        # Used if security_level is authPriv.
+                        # Used if security_level is authPriv. Cisco IOS and IOS XE need AES192C or AES256C
     priv_password: otherPass # Has no default. Also known as privKey, -X option to NetSNMP.
                              # Required if security_level is authPriv.
     context_name: context # Has no default. -n option to NetSNMP.
@@ -181,6 +181,7 @@ modules:
                              #   OctetString: A bit string, rendered as 0xff34.
                              #   DateAndTime: An RFC 2579 DateAndTime byte sequence. If the device has no time zone data, UTC is used.
                              #   ParseDateAndTime: Parse a DisplayString and return the timestamp. See datetime_pattern config option
+                             #   ParseFloatString: Parse the value as a DisplayString and return the float64 value.
                              #   NTPTimeStamp: Parse the NTP timestamp (RFC-1305, March 1992, Section 3.1) and return Unix timestamp as float.
                              #   DisplayString: An ASCII or UTF-8 string.
                              #   PhysAddress48: A 48 bit MAC address, rendered as 00:01:02:03:04:ff.

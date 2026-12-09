@@ -42,7 +42,8 @@ func walkNode(n *Node, f func(n *Node)) {
 	}
 }
 
-// Transform the tree.
+// prepareTree transform the tree in-place. It also returns a map of map from
+// names and oids to nodes.
 func prepareTree(nodes *Node, logger *slog.Logger) map[string]*Node {
 	// Build a map from names and oids to nodes.
 	nameToNode := map[string]*Node{}
@@ -115,36 +116,34 @@ func prepareTree(nodes *Node, logger *slog.Logger) map[string]*Node {
 			n.Type = "DisplayString"
 		}
 
-		// Some MIBs refer to RFC1213 for this, which is too
-		// old to have the right hint set.
-		if n.TextualConvention == "DisplayString" {
+		switch n.TextualConvention {
+		case "DisplayString":
+			// Some MIBs refer to RFC1213 for this, which is too
+			// old to have the right hint set.
 			n.Type = "DisplayString"
-		}
-		if n.TextualConvention == "PhysAddress" {
+		case "String64", "StringType", "FQDDString":
+			// Vendor MIBs (e.g. Dell iDRAC) define these as printable text
+			// without a DisplayString DISPLAY-HINT.
+			n.Type = "DisplayString"
+		case "PhysAddress", "MACAddress":
 			n.Type = "PhysAddress48"
-		}
-
-		// Promote Opaque Float/Double textual convention to type.
-		if n.TextualConvention == "Float" || n.TextualConvention == "Double" {
+		case "Float", "Double":
+			// Promote Opaque Float/Double textual convention to type.
 			n.Type = n.TextualConvention
-		}
-
-		// Convert RFC 2579 DateAndTime textual convention to type.
-		if n.TextualConvention == "DateAndTime" {
+		case "DateAndTime":
+			// Convert RFC 2579 DateAndTime textual convention to type.
 			n.Type = "DateAndTime"
-		}
-		if n.TextualConvention == "ParseDateAndTime" {
+		case "ParseDateAndTime":
 			n.Type = "ParseDateAndTime"
-		}
-		if n.TextualConvention == "NTPTimeStamp" {
+		case "NTPTimeStamp":
 			n.Type = "NTPTimeStamp"
-		}
-		// Convert RFC 4001 InetAddress types textual convention to type.
-		if n.TextualConvention == "InetAddressIPv4" || n.TextualConvention == "InetAddressIPv6" || n.TextualConvention == "InetAddress" {
+		case "ParseFloatString":
+			n.Type = "ParseFloatString"
+		case "InetAddressIPv4", "InetAddressIPv6", "InetAddress":
+			// Convert RFC 4001 InetAddress types textual convention to type.
 			n.Type = n.TextualConvention
-		}
-		// Convert LLDP-MIB LldpPortId type textual convention to type.
-		if n.TextualConvention == "LldpPortId" {
+		case "LldpPortId":
+			// Convert LLDP-MIB LldpPortId type textual convention to type.
 			n.Type = n.TextualConvention
 		}
 	})
@@ -172,6 +171,8 @@ func metricType(t string) (string, bool) {
 	case "DateAndTime":
 		return t, true
 	case "ParseDateAndTime":
+		return t, true
+	case "ParseFloatString":
 		return t, true
 	case "NTPTimeStamp":
 		return t, true
