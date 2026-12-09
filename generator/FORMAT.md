@@ -67,6 +67,14 @@ modules:
              value: '$1' # Parsed as float64, defaults to $1.
        offset: 0.0  # Adds the value to the sample. Applied after scale.
        scale: 0.125 # Scale the sample by this value, for example bits to bytes.
+       # Scale the sample by 10^(exponent_multiplier * value + exponent_offset),
+       # where value is read from the given OID at the same index as the metric.
+       # Samples are dropped if the object is missing. Applied before offset.
+       # Like scale, not applied to EnumAsInfo, EnumAsStateSet and Bits metrics.
+       scale_from:
+         - oid: 1.3.6.1.2.1.99.1.1.1.2  # Numeric OID of an integer object in the same table.
+           exponent_multiplier: 3        # Defaults to 1.
+           exponent_offset: -27          # Defaults to 0.
        enum_values: # Enum for this metric. Only used with the enum types.
           0: true
           1: false

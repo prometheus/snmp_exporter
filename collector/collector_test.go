@@ -15,6 +15,7 @@ package collector
 
 import (
 	"errors"
+	"math"
 	"reflect"
 	"regexp"
 	"strings"
@@ -1713,6 +1714,166 @@ func TestScrapeTarget(t *testing.T) {
 			for i, pdu := range tt.expectPdus {
 				if !reflect.DeepEqual(pdu, results.pdus[i]) {
 					t.Errorf("Expected %v, got %v", pdu, results.pdus[i])
+				}
+			}
+		})
+	}
+}
+
+func TestPduToSamplesScaleFrom(t *testing.T) {
+	// entPhySensorScale: 3 * (scale - 9) as an exponent, so units(9) is 1.
+	scaleFrom := &config.ScaleFrom{Oid: "1.3.6.1.2.1.99.1.1.1.2", ExponentMultiplier: 3, ExponentOffset: -27}
+	// entPhySensorPrecision: the value carries this many decimal places.
+	precisionFrom := &config.ScaleFrom{Oid: "1.3.6.1.2.1.99.1.1.1.3", ExponentMultiplier: -1}
+
+	newPdu := func(oid string, typ gosnmp.Asn1BER, v any) gosnmp.SnmpPDU {
+		return gosnmp.SnmpPDU{Name: oid, Type: typ, Value: v}
+	}
+	pduScale := func(v int) map[string]gosnmp.SnmpPDU {
+		return map[string]gosnmp.SnmpPDU{
+			"1.3.6.1.2.1.99.1.1.1.2.7": newPdu(".1.3.6.1.2.1.99.1.1.1.2.7", gosnmp.Integer, v),
+		}
+	}
+	both := func(scale, precision int) map[string]gosnmp.SnmpPDU {
+		m := pduScale(scale)
+		m["1.3.6.1.2.1.99.1.1.1.3.7"] = newPdu(".1.3.6.1.2.1.99.1.1.1.3.7", gosnmp.Integer, precision)
+		return m
+	}
+
+	cases := []struct {
+		name     string
+		metric   config.Metric
+		value    any
+		oidToPdu map[string]gosnmp.SnmpPDU
+		want     []float64 // Empty means the sample is dropped.
+	}{
+		{
+			name:     "milli scale",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    1234,
+			oidToPdu: pduScale(8),
+			want:     []float64{1.234},
+		},
+		{
+			name:     "units scale",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    42,
+			oidToPdu: pduScale(9),
+			want:     []float64{42},
+		},
+		{
+			name:     "kilo scale",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    3,
+			oidToPdu: pduScale(10),
+			want:     []float64{3000},
+		},
+		{
+			name:     "scale and precision",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom, precisionFrom}},
+			value:    22750,
+			oidToPdu: both(9, 3),
+			want:     []float64{22.75},
+		},
+		{
+			name:     "negative precision",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom, precisionFrom}},
+			value:    12,
+			oidToPdu: both(9, -2),
+			want:     []float64{1200},
+		},
+		{
+			name:     "default multiplier is one",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{{Oid: "1.3.6.1.2.1.99.1.1.1.2", ExponentOffset: -2}}},
+			value:    500,
+			oidToPdu: pduScale(1),
+			want:     []float64{50},
+		},
+		{
+			name:     "static scale and offset still apply",
+			metric:   config.Metric{Scale: 2, Offset: 1, ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    1000,
+			oidToPdu: pduScale(8),
+			want:     []float64{3},
+		},
+		{
+			name:     "gauge32 source",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    5,
+			oidToPdu: map[string]gosnmp.SnmpPDU{"1.3.6.1.2.1.99.1.1.1.2.7": newPdu(".1.3.6.1.2.1.99.1.1.1.2.7", gosnmp.Gauge32, uint(10))},
+			want:     []float64{5000},
+		},
+		{
+			name: "regex extract",
+			metric: config.Metric{
+				ScaleFrom: []*config.ScaleFrom{scaleFrom},
+				RegexpExtracts: map[string][]config.RegexpExtract{
+					"": {{Regex: config.Regexp{Regexp: regexp.MustCompile(`(.*)`)}, Value: "$1"}},
+				},
+			},
+			value:    "2500",
+			oidToPdu: pduScale(8),
+			want:     []float64{2.5},
+		},
+		{
+			name:     "missing source drops the sample",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    1234,
+			oidToPdu: map[string]gosnmp.SnmpPDU{},
+		},
+		{
+			name:     "second source missing drops the sample",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom, precisionFrom}},
+			value:    1234,
+			oidToPdu: pduScale(9),
+		},
+		{
+			name:   "non integer source drops the sample",
+			metric: config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:  1234,
+			oidToPdu: map[string]gosnmp.SnmpPDU{
+				"1.3.6.1.2.1.99.1.1.1.2.7": newPdu(".1.3.6.1.2.1.99.1.1.1.2.7", gosnmp.OctetString, []byte("milli")),
+			},
+		},
+		{
+			name:     "source for another row is not used",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    1234,
+			oidToPdu: map[string]gosnmp.SnmpPDU{"1.3.6.1.2.1.99.1.1.1.2.8": newPdu(".1.3.6.1.2.1.99.1.1.1.2.8", gosnmp.Integer, 8)},
+		},
+		{
+			name:     "overflowing factor drops the sample",
+			metric:   config.Metric{ScaleFrom: []*config.ScaleFrom{scaleFrom}},
+			value:    1,
+			oidToPdu: pduScale(1 << 20),
+		},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			metric := c.metric
+			metric.Name = "test_metric"
+			metric.Oid = "1.3.6.1.2.1.99.1.1.1.4"
+			metric.Type = "gauge"
+			metric.Help = "Help string"
+			pdu := &gosnmp.SnmpPDU{Name: "1.3.6.1.2.1.99.1.1.1.4.7", Type: gosnmp.Integer, Value: c.value}
+			if s, ok := c.value.(string); ok {
+				pdu.Type = gosnmp.OctetString
+				pdu.Value = []byte(s)
+				metric.Type = "DisplayString"
+			}
+			samples := pduToSamples([]int{7}, pdu, &metric, c.oidToPdu, promslog.NewNopLogger(), Metrics{})
+			if len(samples) != len(c.want) {
+				t.Fatalf("got %d samples, want %d", len(samples), len(c.want))
+			}
+			for i, s := range samples {
+				m := &io_prometheus_client.Metric{}
+				if err := s.Write(m); err != nil {
+					t.Fatalf("error writing metric: %v", err)
+				}
+				got := m.GetGauge().GetValue()
+				if math.Abs(got-c.want[i]) > 1e-9*math.Max(1, math.Abs(c.want[i])) {
+					t.Errorf("got value %v, want %v", got, c.want[i])
 				}
 			}
 		})
