@@ -234,3 +234,32 @@ func TestHandlerRejectsEmptyModuleParameter(t *testing.T) {
 		t.Fatalf("unexpected response body: %q", resp.Body.String())
 	}
 }
+
+func TestHandlerRejectsInvalidEngineID(t *testing.T) {
+	sc = &SafeConfig{
+		C: &config.Config{
+			Auths: map[string]*config.Auth{
+				"v3": {
+					Username:      "user",
+					SecurityLevel: "noAuthNoPriv",
+					Version:       3,
+				},
+			},
+			Modules: map[string]*config.Module{
+				"if_mib": {},
+			},
+		},
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/snmp?target=127.0.0.1&module=if_mib&auth=v3&snmp_engineid=80zz", http.NoBody)
+	resp := httptest.NewRecorder()
+
+	handler(resp, req, nopLogger, collector.Metrics{})
+
+	if resp.Code != http.StatusBadRequest {
+		t.Fatalf("expected status %d, got %d", http.StatusBadRequest, resp.Code)
+	}
+	if !strings.Contains(resp.Body.String(), "'snmp_engineid' parameter must be a hex string") {
+		t.Fatalf("unexpected response body: %q", resp.Body.String())
+	}
+}

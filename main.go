@@ -14,6 +14,7 @@
 package main
 
 import (
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -146,6 +147,11 @@ func handler(w http.ResponseWriter, r *http.Request, logger *slog.Logger, export
 	snmpEngineID := query.Get("snmp_engineid")
 	if len(query["snmp_engineid"]) > 1 {
 		http.Error(w, "'snmp_engineid' parameter must only be specified once", http.StatusBadRequest)
+		snmpRequestErrors.Inc()
+		return
+	}
+	if _, err := hex.DecodeString(snmpEngineID); err != nil {
+		http.Error(w, fmt.Sprintf("'snmp_engineid' parameter must be a hex string: %s", err), http.StatusBadRequest)
 		snmpRequestErrors.Inc()
 		return
 	}
