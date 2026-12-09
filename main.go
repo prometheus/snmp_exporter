@@ -150,11 +150,6 @@ func handler(w http.ResponseWriter, r *http.Request, logger *slog.Logger, export
 		snmpRequestErrors.Inc()
 		return
 	}
-	if _, err := hex.DecodeString(snmpEngineID); err != nil {
-		http.Error(w, fmt.Sprintf("'snmp_engineid' parameter must be a hex string: %s", err), http.StatusBadRequest)
-		snmpRequestErrors.Inc()
-		return
-	}
 
 	modules, err := parseModules(query)
 	if err != nil {
@@ -182,6 +177,14 @@ func handler(w http.ResponseWriter, r *http.Request, logger *slog.Logger, export
 		nmodules = append(nmodules, collector.NewNamedModule(m, module))
 	}
 	sc.mu.RUnlock()
+	// The collector only uses snmp_engineid with SNMPv3.
+	if auth.Version == 3 {
+		if _, err := hex.DecodeString(snmpEngineID); err != nil {
+			http.Error(w, fmt.Sprintf("'snmp_engineid' parameter must be a hex string: %s", err), http.StatusBadRequest)
+			snmpRequestErrors.Inc()
+			return
+		}
+	}
 	logger = logger.With("auth", authName, "target", target)
 	registry := prometheus.NewRegistry()
 	c := collector.New(r.Context(), target, authName, snmpContext, snmpEngineID, auth, nmodules, logger, exporterMetrics, *concurrency, debug)

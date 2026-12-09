@@ -21,6 +21,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/promslog"
 	"go.yaml.in/yaml/v2"
 
@@ -261,5 +262,40 @@ func TestHandlerRejectsInvalidEngineID(t *testing.T) {
 	}
 	if !strings.Contains(resp.Body.String(), "'snmp_engineid' parameter must be a hex string") {
 		t.Fatalf("unexpected response body: %q", resp.Body.String())
+	}
+}
+
+func TestHandlerIgnoresEngineIDForV2c(t *testing.T) {
+	sc = &SafeConfig{
+		C: &config.Config{
+			Auths: map[string]*config.Auth{
+				"public_v2": {
+					Community:     "public",
+					SecurityLevel: "noAuthNoPriv",
+					Version:       2,
+				},
+			},
+			// No OIDs, so the scrape sends no packets.
+			Modules: map[string]*config.Module{
+				"empty": {WalkParams: config.DefaultWalkParams},
+			},
+		},
+	}
+	metrics := collector.Metrics{
+		SNMPCollectionDuration: prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "collection_duration_seconds"}, []string{"module"}),
+		SNMPUnexpectedPduType:  prometheus.NewCounter(prometheus.CounterOpts{Name: "unexpected_pdu_type_total"}),
+		SNMPDuration:           prometheus.NewHistogram(prometheus.HistogramOpts{Name: "packet_duration_seconds"}),
+		SNMPPackets:            prometheus.NewCounter(prometheus.CounterOpts{Name: "packets_total"}),
+		SNMPRetries:            prometheus.NewCounter(prometheus.CounterOpts{Name: "packet_retries_total"}),
+		SNMPInflight:           prometheus.NewGauge(prometheus.GaugeOpts{Name: "request_in_flight"}),
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/snmp?target=127.0.0.1&module=empty&auth=public_v2&snmp_engineid=80zz", http.NoBody)
+	resp := httptest.NewRecorder()
+
+	handler(resp, req, nopLogger, metrics)
+
+	if resp.Code != http.StatusOK {
+		t.Fatalf("expected status %d, got %d: %q", http.StatusOK, resp.Code, resp.Body.String())
 	}
 }
