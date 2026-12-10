@@ -856,6 +856,16 @@ func TestPduValueAsString(t *testing.T) {
 			result: "0x0200",
 		},
 		{
+			pdu:    &gosnmp.SnmpPDU{Value: []byte{7, 234, 12, 10, 13, 30, 15, 0}},
+			typ:    "DateAndTime",
+			result: "0x07EA0C0A0D1E0F00",
+		},
+		{
+			pdu:    &gosnmp.SnmpPDU{Value: []byte{235, 34, 147, 0, 0, 0, 0, 0}},
+			typ:    "NTPTimeStamp",
+			result: "0xEB22930000000000",
+		},
+		{
 			pdu:    &gosnmp.SnmpPDU{Value: nil},
 			result: "",
 		},
@@ -1368,6 +1378,17 @@ func TestIndexesToLabels(t *testing.T) {
 			},
 			oidToPdu: map[string]gosnmp.SnmpPDU{"1.2.3.2": {Value: 99}},
 			result:   map[string]string{"idx": "2", "poolType": "99"},
+		},
+		{
+			oid: []int{2},
+			metric: config.Metric{
+				Indexes: []*config.Index{{Labelname: "entPhysicalIndex", Type: "gauge"}},
+				Lookups: []*config.Lookup{
+					{Labels: []string{"entPhysicalIndex"}, Labelname: "entPhysicalMfgDate", Oid: "1.2.3", Type: "DateAndTime"},
+				},
+			},
+			oidToPdu: map[string]gosnmp.SnmpPDU{"1.2.3.2": {Value: []byte{7, 234, 12, 10, 13, 30, 15, 0}}},
+			result:   map[string]string{"entPhysicalIndex": "2", "entPhysicalMfgDate": "0x07EA0C0A0D1E0F00"},
 		},
 		{
 			oid: []int{2},
