@@ -5,6 +5,10 @@
 - Do not edit snmp.yml by hand. Change generator.yml, run the generator and commit both.
 -->
 
+#### Review expectations
+
+Please do not @-mention maintainers. Give us a couple of days to catch up with new PRs.
+
 #### What this PR does / which issue it fixes
 
 Fixes #
@@ -30,9 +34,12 @@ and scrape excerpt. Write "no device available" if you could not test on one.
 <!--
 AI tools are allowed, see
 https://github.com/prometheus/docs/blob/main/docs/guides/contributing.md#ai-generated-contributions
-Please tick these boxes yourself.
+Write NONE, or what you used them for (code, tests, description).
+Please fill this in and tick the box yourself.
 -->
 
-- [ ] I did not use AI tools for this PR.
-- [ ] I used AI tools for: <!-- code, tests, description -->
+```ai-usage
+
+```
+
 - [ ] I understand all changes and can answer review questions myself.
