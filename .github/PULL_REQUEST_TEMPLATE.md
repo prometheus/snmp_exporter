@@ -7,7 +7,7 @@
 
 #### Review expectations
 
-Please do not @-mention maintainers. Give us a couple of days to catch up with new PRs.
+Please do not `@-mention` maintainers. Give us a couple of days to catch up with new PRs.
 
 #### What this PR does / which issue it fixes
 
