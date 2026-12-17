@@ -106,6 +106,10 @@ The `snmp_context` parameter in the URL would override the `context_name` parame
 It is also possible when using SNMPv3 to supply an optional `snmp_engineid` parameter in the URL, like this:
 <http://localhost:9116/snmp?auth=my_secure_v3&module=ddwrt&target=192.0.0.8&snmp_engineid=800004f7059c7a0307400529>
 
+It sets the SNMPv3 `contextEngineID`, which is usually only needed when the context lives on a different engine, for example behind an SNMP proxy. The value is a hex string without a `0x` prefix, colons or spaces. It is ignored for SNMPv1 and SNMPv2c.
+
+You can read the engine ID of an agent from `snmpEngineID.0` (`1.3.6.1.6.3.10.2.1.1.0`) with `snmpget`; remove the spaces from the `Hex-STRING` output.
+
 
 ## Multi-Module Handling
 The multi-module functionality allows you to specify multiple modules, enabling the retrieval of information from several modules in a single scrape.
