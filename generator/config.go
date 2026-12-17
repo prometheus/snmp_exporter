@@ -33,6 +33,7 @@ type MetricOverrides struct {
 	DateTimePattern string                            `yaml:"datetime_pattern,omitempty"`
 	Offset          float64                           `yaml:"offset,omitempty"`
 	Scale           float64                           `yaml:"scale,omitempty"`
+	ScaleFrom       []*ScaleFrom                      `yaml:"scale_from,omitempty"`
 	Type            string                            `yaml:"type,omitempty"`
 	Help            string                            `yaml:"help,omitempty"`
 	Name            string                            `yaml:"name,omitempty"`
@@ -52,6 +53,15 @@ func (c *MetricOverrides) UnmarshalYAML(unmarshal func(any) error) error {
 	}
 
 	return nil
+}
+
+// ScaleFrom is the generator form of config.ScaleFrom, where Oid may also be
+// the name of an object in the loaded MIBs. It is a separate type because
+// config.ScaleFrom only holds the numeric OID that ends up in snmp.yml.
+type ScaleFrom struct {
+	Oid                string  `yaml:"oid"`
+	ExponentMultiplier float64 `yaml:"exponent_multiplier,omitempty"`
+	ExponentOffset     float64 `yaml:"exponent_offset,omitempty"`
 }
 
 type ModuleConfig struct {

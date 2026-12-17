@@ -17,9 +17,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gosnmp/gosnmp"
@@ -247,7 +250,51 @@ type Metric struct {
 	EnumValues      map[int]string             `yaml:"enum_values,omitempty"`
 	Offset          float64                    `yaml:"offset,omitempty"`
 	Scale           float64                    `yaml:"scale,omitempty"`
+	ScaleFrom       []*ScaleFrom               `yaml:"scale_from,omitempty"`
 	DisplayHint     string                     `yaml:"display_hint,omitempty"`
+}
+
+// ScaleFrom describes a power of ten scale factor that is read from another
+// object in the same table row. The factor applied to the metric is
+// 10^(ExponentMultiplier*value + ExponentOffset), where value is the integer
+// read from Oid at the same index as the metric.
+type ScaleFrom struct {
+	Oid                string  `yaml:"oid"`
+	ExponentMultiplier float64 `yaml:"exponent_multiplier,omitempty"`
+	ExponentOffset     float64 `yaml:"exponent_offset,omitempty"`
+}
+
+// Multiplier returns the factor to apply for the given source value.
+func (s *ScaleFrom) Multiplier(value float64) float64 {
+	step := s.ExponentMultiplier
+	if step == 0 {
+		step = 1
+	}
+	return math.Pow(10, step*value+s.ExponentOffset)
+}
+
+func (s *ScaleFrom) UnmarshalYAML(unmarshal func(any) error) error {
+	type plain ScaleFrom
+	if err := unmarshal((*plain)(s)); err != nil {
+		return err
+	}
+	if s.Oid == "" {
+		return errors.New("scale_from requires an oid")
+	}
+	if strings.HasPrefix(s.Oid, ".") || strings.HasSuffix(s.Oid, ".") {
+		return fmt.Errorf("invalid scale_from oid %q, leading and trailing '.' must be removed", s.Oid)
+	}
+	for part := range strings.SplitSeq(s.Oid, ".") {
+		if _, err := strconv.ParseUint(part, 10, 32); err != nil {
+			return fmt.Errorf("invalid scale_from oid %q, expected a numeric OID", s.Oid)
+		}
+	}
+	for _, f := range []float64{s.ExponentMultiplier, s.ExponentOffset} {
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return fmt.Errorf("invalid scale_from exponent for oid %q", s.Oid)
+		}
+	}
+	return nil
 }
 
 // RenderableIndexTypes are the Index types the collector can render as label
