@@ -895,7 +895,9 @@ func pduValueAsString(pdu *gosnmp.SnmpPDU, typ, displayHint string, metrics Metr
 			}
 			// Fall through to default formatting on parse error
 		}
-		if typ == "" || typ == "Bits" {
+		// The index parsing code below only handles index types. Show other
+		// types, such as Bits or a DateAndTime lookup, as an OctetString.
+		if !config.RenderableIndexTypes[typ] {
 			typ = "OctetString"
 		}
 		// Reuse the OID index parsing code.
