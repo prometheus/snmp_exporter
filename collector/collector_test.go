@@ -19,9 +19,11 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	kingpin "github.com/alecthomas/kingpin/v2"
 	"github.com/gosnmp/gosnmp"
+	"github.com/prometheus/client_golang/prometheus"
 	io_prometheus_client "github.com/prometheus/client_model/go"
 	"github.com/prometheus/common/promslog"
 
@@ -1753,5 +1755,66 @@ func TestScrapeTarget(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// optionRecordingScraper applies the collector's options to a GoSNMP value so
+// tests can observe the state left on a client shared between modules.
+type optionRecordingScraper struct {
+	g *gosnmp.GoSNMP
+}
+
+func (r *optionRecordingScraper) Get([]string) (*gosnmp.SnmpPacket, error) {
+	return &gosnmp.SnmpPacket{Error: gosnmp.NoError}, nil
+}
+
+func (r *optionRecordingScraper) WalkAll(string) ([]gosnmp.SnmpPDU, error) {
+	return nil, nil
+}
+
+func (r *optionRecordingScraper) Connect() error { return nil }
+func (r *optionRecordingScraper) Close() error   { return nil }
+
+func (r *optionRecordingScraper) SetOptions(fns ...func(*gosnmp.GoSNMP)) {
+	for _, fn := range fns {
+		fn(r.g)
+	}
+}
+
+func testCollectorMetrics() Metrics {
+	return Metrics{
+		SNMPCollectionDuration: prometheus.NewHistogramVec(prometheus.HistogramOpts{Name: "test_collection_duration_seconds"}, []string{"module"}),
+		SNMPUnexpectedPduType:  prometheus.NewCounter(prometheus.CounterOpts{Name: "test_unexpected_pdu_type_total"}),
+		SNMPDuration:           prometheus.NewHistogram(prometheus.HistogramOpts{Name: "test_packet_duration_seconds"}),
+		SNMPPackets:            prometheus.NewCounter(prometheus.CounterOpts{Name: "test_packets_total"}),
+		SNMPRetries:            prometheus.NewCounter(prometheus.CounterOpts{Name: "test_packet_retries_total"}),
+		SNMPInflight:           prometheus.NewGauge(prometheus.GaugeOpts{Name: "test_request_in_flight"}),
+	}
+}
+
+func TestAllowNonIncreasingOIDsDoesNotLeakBetweenModules(t *testing.T) {
+	retries := 3
+	walkParams := func(allow bool) config.WalkParams {
+		return config.WalkParams{
+			Retries:                &retries,
+			Timeout:                time.Second,
+			AllowNonIncreasingOIDs: allow,
+		}
+	}
+	client := &optionRecordingScraper{g: &gosnmp.GoSNMP{}}
+	logger := promslog.NewNopLogger()
+	c := Collector{auth: &config.Auth{Version: 2}, metrics: testCollectorMetrics(), logger: logger}
+	ch := make(chan prometheus.Metric, 64)
+
+	allow := &NamedModule{Module: &config.Module{WalkParams: walkParams(true)}, name: "allow"}
+	c.collect(ch, logger, client, allow)
+	if _, ok := client.g.AppOpts["c"]; !ok {
+		t.Fatalf("expected the non-increasing OID option to be set, got AppOpts %v", client.g.AppOpts)
+	}
+
+	deny := &NamedModule{Module: &config.Module{WalkParams: walkParams(false)}, name: "deny"}
+	c.collect(ch, logger, client, deny)
+	if client.g.AppOpts != nil {
+		t.Fatalf("non-increasing OID option leaked to the next module: AppOpts %v", client.g.AppOpts)
 	}
 }
