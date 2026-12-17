@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a change to the exporter or generator.
+labels: [feature-request]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What are you trying to do, and what is not possible today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How could it work? Include a configuration example if useful.

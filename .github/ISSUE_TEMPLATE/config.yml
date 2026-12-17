@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and discussions
+    url: https://github.com/prometheus/snmp_exporter/discussions
+    about: Ask usage and configuration questions here.
+  - name: Prometheus Community Support
+    url: https://prometheus.io/community/
+    about: Chat and mailing lists for help and support.
