@@ -1728,6 +1728,8 @@ modules:
       - xupsBypassTable
       - xupsBypassFrequency
       - xupsBatteryAbmStatus
+      - xupsAlarms
+      - xupsAlarmTable
     lookups:
       - source_indexes: [xupsInputTable]
         lookup: xupsInputVoltage
@@ -1748,4 +1750,132 @@ modules:
             - xupsOutputVoltage
             - xupsOutputFrequency
             - xupsBatteryAbmStatus
+            - xupsAlarms
           indices: ["0"]
+    overrides:
+      # xupsAlarmDescr is an OBJECT IDENTIFIER that points at one of the
+      # well-known alarm conditions under xupsAlarm, e.g.
+      # 1.3.6.1.4.1.534.1.7.13 = xupsOutputOff. Each known condition gets its
+      # own metric, xupsAlarmDescr followed by the condition's MIB name,
+      # emitted only for the alarm rows that match it. xupsAlarmDescrCode
+      # keeps the raw condition number, so conditions not listed here still
+      # show up.
+      xupsAlarmDescr:
+        regex_extracts:
+          Code:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.([0-9]+)'
+              value: '$1'
+          xupsOnBattery:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.3'
+              value: '1'
+          xupsLowBattery:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.4'
+              value: '1'
+          xupsUtilityPowerRestored:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.5'
+              value: '1'
+          xupsReturnFromLowBattery:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.6'
+              value: '1'
+          xupsOutputOverload:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.7'
+              value: '1'
+          xupsInternalFailure:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.8'
+              value: '1'
+          xupsBatteryDischarged:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.9'
+              value: '1'
+          xupsInverterFailure:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.10'
+              value: '1'
+          xupsOnBypass:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.11'
+              value: '1'
+          xupsBypassNotAvailable:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.12'
+              value: '1'
+          xupsOutputOff:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.13'
+              value: '1'
+          xupsInputFailure:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.14'
+              value: '1'
+          xupsBuildingAlarm:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.15'
+              value: '1'
+          xupsShutdownImminent:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.16'
+              value: '1'
+          xupsOnInverter:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.17'
+              value: '1'
+          xupsBreakerOpen:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.20'
+              value: '1'
+          xupsAlarmBatteryBad:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.23'
+              value: '1'
+          xupsOutputOffAsRequested:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.24'
+              value: '1'
+          xupsDiagnosticTestFailed:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.25'
+              value: '1'
+          xupsCommunicationsLost:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.26'
+              value: '1'
+          xupsUpsShutdownPending:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.27'
+              value: '1'
+          xupsAlarmTestInProgress:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.28'
+              value: '1'
+          xupsAmbientTempBad:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.29'
+              value: '1'
+          xupsLossOfRedundancy:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.30'
+              value: '1'
+          xupsAlarmTempBad:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.31'
+              value: '1'
+          xupsAlarmChargerFailed:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.32'
+              value: '1'
+          xupsAlarmFanFailure:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.33'
+              value: '1'
+          xupsAlarmFuseFailure:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.34'
+              value: '1'
+          xupsPowerSwitchBad:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.35'
+              value: '1'
+          xupsModuleFailure:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.36'
+              value: '1'
+          xupsOnAlternatePowerSource:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.37'
+              value: '1'
+          xupsAltPowerNotAvailable:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.38'
+              value: '1'
+          xupsNoticeCondition:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.39'
+              value: '1'
+          xupsRemoteTempBad:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.40'
+              value: '1'
+          xupsRemoteHumidityBad:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.41'
+              value: '1'
+          xupsAlarmOutputBad:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.42'
+              value: '1'
+          xupsAlarmAwaitingPower:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.43'
+              value: '1'
+          xupsOnMaintenanceBypass:
+            - regex: '\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.44'
+              value: '1'

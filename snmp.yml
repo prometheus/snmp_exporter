@@ -65214,6 +65214,7 @@ modules:
     - 1.3.6.1.4.1.534.1.3.4
     - 1.3.6.1.4.1.534.1.4.4
     - 1.3.6.1.4.1.534.1.5.3
+    - 1.3.6.1.4.1.534.1.7.2
     get:
     - 1.3.6.1.4.1.534.1.2.1.0
     - 1.3.6.1.4.1.534.1.2.2.0
@@ -65224,6 +65225,7 @@ modules:
     - 1.3.6.1.4.1.534.1.4.2.0
     - 1.3.6.1.4.1.534.1.5.1.0
     - 1.3.6.1.4.1.534.1.6.1.0
+    - 1.3.6.1.4.1.534.1.7.1.0
     metrics:
     - name: xupsBatTimeRemaining
       oid: 1.3.6.1.4.1.534.1.2.1
@@ -65346,6 +65348,150 @@ modules:
       type: gauge
       help: The reading of the ambient temperature in the vicinity of the UPS or SNMP
         agent. - 1.3.6.1.4.1.534.1.6.1
+    - name: xupsAlarms
+      oid: 1.3.6.1.4.1.534.1.7.1
+      type: gauge
+      help: The current number of alarm conditions. - 1.3.6.1.4.1.534.1.7.1
+    - name: xupsAlarmID
+      oid: 1.3.6.1.4.1.534.1.7.2.1.1
+      type: gauge
+      help: A unique identifier for an alarm condition. - 1.3.6.1.4.1.534.1.7.2.1.1
+      indexes:
+      - labelname: xupsAlarmID
+        type: gauge
+    - name: xupsAlarmDescr
+      oid: 1.3.6.1.4.1.534.1.7.2.1.2
+      type: OctetString
+      help: A reference to an alarm description object - 1.3.6.1.4.1.534.1.7.2.1.2
+      indexes:
+      - labelname: xupsAlarmID
+        type: gauge
+      regex_extracts:
+        Code:
+        - value: $1
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.([0-9]+))$
+        xupsAlarmAwaitingPower:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.43)$
+        xupsAlarmBatteryBad:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.23)$
+        xupsAlarmChargerFailed:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.32)$
+        xupsAlarmFanFailure:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.33)$
+        xupsAlarmFuseFailure:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.34)$
+        xupsAlarmOutputBad:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.42)$
+        xupsAlarmTempBad:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.31)$
+        xupsAlarmTestInProgress:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.28)$
+        xupsAltPowerNotAvailable:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.38)$
+        xupsAmbientTempBad:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.29)$
+        xupsBatteryDischarged:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.9)$
+        xupsBreakerOpen:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.20)$
+        xupsBuildingAlarm:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.15)$
+        xupsBypassNotAvailable:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.12)$
+        xupsCommunicationsLost:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.26)$
+        xupsDiagnosticTestFailed:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.25)$
+        xupsInputFailure:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.14)$
+        xupsInternalFailure:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.8)$
+        xupsInverterFailure:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.10)$
+        xupsLossOfRedundancy:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.30)$
+        xupsLowBattery:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.4)$
+        xupsModuleFailure:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.36)$
+        xupsNoticeCondition:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.39)$
+        xupsOnAlternatePowerSource:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.37)$
+        xupsOnBattery:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.3)$
+        xupsOnBypass:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.11)$
+        xupsOnInverter:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.17)$
+        xupsOnMaintenanceBypass:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.44)$
+        xupsOutputOff:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.13)$
+        xupsOutputOffAsRequested:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.24)$
+        xupsOutputOverload:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.7)$
+        xupsPowerSwitchBad:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.35)$
+        xupsRemoteHumidityBad:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.41)$
+        xupsRemoteTempBad:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.40)$
+        xupsReturnFromLowBattery:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.6)$
+        xupsShutdownImminent:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.16)$
+        xupsUpsShutdownPending:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.27)$
+        xupsUtilityPowerRestored:
+        - value: "1"
+          regex: ^(?:\.?1\.3\.6\.1\.4\.1\.534\.1\.7\.5)$
+    - name: xupsAlarmTime
+      oid: 1.3.6.1.4.1.534.1.7.2.1.3
+      type: gauge
+      help: The value of the MIB-II variable sysUpTime when the alarm condition occurred.
+        - 1.3.6.1.4.1.534.1.7.2.1.3
+      indexes:
+      - labelname: xupsAlarmID
+        type: gauge
     max_repetitions: 5
   yamaha_rt:
     walk:
