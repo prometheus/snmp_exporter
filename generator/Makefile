@@ -74,8 +74,8 @@ TPLINK_DDM        := https://static.tp-link.com/upload/software/2024/202402/2024
 CISCO_CUCS_URL    := https://raw.githubusercontent.com/cisco/cisco-mibs/refs/heads/main/ucs-mibs
 CISCO_CUCS_URL_v2 := https://raw.githubusercontent.com/cisco/cisco-mibs/refs/heads/main/v2
 YAMAHA_URL        := https://www.rtpro.yamaha.co.jp/RT/docs/mib/
-XUPS_URL          := https://www.circitor.fr/Mibs/Mib/X/XUPS-MIB.mib
-XUPS_URL          := https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-network-card-ms/eaton-ups-power-mib-release-notes.txt
+XUPS_URL         := https://www.eaton.com/content/dam/eaton/products/backup-power-ups-surge-it-power-distribution/power-management-software-connectivity/eaton-network-card-ms/eaton-ups-power-mib-release-notes.txt
+EATON_MIBS_URL   := https://raw.githubusercontent.com/librenms/librenms/826d2de0cf57e557ae235e0b4f7c6c8885fb0b9a/mibs/eaton
 
 CYBERPOWER_VERSION := 2.11
 CYBERPOWER_URL     := https://dl4jz3rbrsfum.cloudfront.net/software/CyberPower_MIB_v$(CYBERPOWER_VERSION).MIB.zip
@@ -113,7 +113,8 @@ clean:
 		$(MIBDIR)/readydataos \
 		$(MIBDIR)/.eltex-mes \
 		$(MIBDIR)/.juniper \
-		$(MIBDIR)/.yamaha-rt
+		$(MIBDIR)/.yamaha-rt \
+		$(MIBDIR)/.eaton
 
 generator: *.go
 	go build
@@ -191,7 +192,8 @@ mibs: \
   $(MIBDIR)/.eltex-mes \
   $(MIBDIR)/.juniper \
   $(MIBDIR)/.dell-network \
-	$(MIBDIR)/.yamaha-rt
+	$(MIBDIR)/.yamaha-rt \
+	$(MIBDIR)/.eaton
 
 $(MIBDIR)/apc-powernet-mib:
 	@echo ">> Downloading apc-powernet-mib"
@@ -568,6 +570,9 @@ $(MIBDIR)/.yamaha-rt:
 	@rm $(MIBDIR)/yamaha-*.mib.txt.bak
 	@touch $(MIBDIR)/.yamaha-rt
 
-$(MIBDIR)/XUPS-MIB.mib:
-	@echo ">> Downloading XUPS-MIB.mib"
-	@curl $(CURL_OPTS) $(CURL_USER_AGENT) -o $(MIBDIR)/XUPS-MIB.mib "$(XUPS_URL)"
+$(MIBDIR)/.eaton:
+	@echo ">> Downloading Eaton MIBs"
+	@curl $(CURL_OPTS) $(CURL_USER_AGENT) --compressed -o $(MIBDIR)/XUPS-MIB.mib "$(XUPS_URL)"
+	@curl $(CURL_OPTS) $(CURL_USER_AGENT) -o $(MIBDIR)/EATON-OIDS "$(EATON_MIBS_URL)/EATON-OIDS"
+	@curl $(CURL_OPTS) $(CURL_USER_AGENT) -o $(MIBDIR)/EATON-EMP-MIB "$(EATON_MIBS_URL)/EATON-EMP-MIB"
+	@touch $(MIBDIR)/.eaton
