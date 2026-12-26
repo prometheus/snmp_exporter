@@ -210,7 +210,7 @@ func (sc *SafeConfig) ReloadConfig(logger *slog.Logger, configFile []string, exp
 		return err
 	}
 	if len(conf.Modules) == 0 {
-		return errors.New("configuration is missing Modules; did you provide any configuration file?")
+		return errors.New("configuration is missing Modules")
 	}
 	if len(conf.Auths) == 0 {
 		return errors.New("configuration is missing Auths")
@@ -245,16 +245,6 @@ func main() {
 	err := sc.ReloadConfig(logger, *configFile, *expandEnvVars)
 	if err != nil {
 		logger.Error("Error parsing config file", "err", err)
-		logger.Error("Possible version mismatch between generator and snmp_exporter. Make sure generator and snmp_exporter are the same version.")
-		logger.Error("See also: https://github.com/prometheus/snmp_exporter/blob/main/auth-split-migration.md")
-		os.Exit(1)
-	}
-	if len(sc.C.Modules) == 0 {
-		logger.Error("Configuration is missing Modules. Did you provide any configuration file?")
-		os.Exit(1)
-	}
-	if len(sc.C.Auths) == 0 {
-		logger.Error("Configuration is missing Auths.")
 		logger.Error("Possible version mismatch between generator and snmp_exporter. Make sure generator and snmp_exporter are the same version.")
 		logger.Error("See also: https://github.com/prometheus/snmp_exporter/blob/main/auth-split-migration.md")
 		os.Exit(1)

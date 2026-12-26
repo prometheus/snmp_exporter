@@ -31,16 +31,13 @@ import (
 var nopLogger = promslog.NewNopLogger()
 
 func TestHideConfigSecrets(t *testing.T) {
-	sc := &SafeConfig{}
-	err := sc.ReloadConfig(nopLogger, []string{"testdata/snmp-auth.yml"}, false)
+	conf, err := config.LoadFile(nopLogger, []string{"testdata/snmp-auth.yml"}, false)
 	if err != nil {
 		t.Errorf("Error loading config %v: %v", "testdata/snmp-auth.yml", err)
 	}
 
 	// String method must not reveal authentication credentials.
-	sc.mu.RLock()
-	c, err := yaml.Marshal(sc.C)
-	sc.mu.RUnlock()
+	c, err := yaml.Marshal(conf)
 	if err != nil {
 		t.Errorf("Error marshaling config: %v", err)
 	}
@@ -50,14 +47,11 @@ func TestHideConfigSecrets(t *testing.T) {
 }
 
 func TestLoadConfigWithOverrides(t *testing.T) {
-	sc := &SafeConfig{}
-	err := sc.ReloadConfig(nopLogger, []string{"testdata/snmp-with-overrides.yml"}, false)
+	conf, err := config.LoadFile(nopLogger, []string{"testdata/snmp-with-overrides.yml"}, false)
 	if err != nil {
 		t.Errorf("Error loading config %v: %v", "testdata/snmp-with-overrides.yml", err)
 	}
-	sc.mu.RLock()
-	_, err = yaml.Marshal(sc.C)
-	sc.mu.RUnlock()
+	_, err = yaml.Marshal(conf)
 	if err != nil {
 		t.Errorf("Error marshaling config: %v", err)
 	}
@@ -84,16 +78,13 @@ func TestEnvSecrets(t *testing.T) {
 	t.Setenv("ENV_PASSWORD", "snmp_password")
 	t.Setenv("ENV_PRIV_PASSWORD", "snmp_priv_password")
 
-	sc := &SafeConfig{}
-	err := sc.ReloadConfig(nopLogger, []string{"testdata/snmp-auth-envvars.yml"}, true)
+	conf, err := config.LoadFile(nopLogger, []string{"testdata/snmp-auth-envvars.yml"}, true)
 	if err != nil {
 		t.Errorf("Error loading config %v: %v", "testdata/snmp-auth-envvars.yml", err)
 	}
 
 	// String method must not reveal authentication credentials.
-	sc.mu.RLock()
-	c, err := yaml.Marshal(sc.C)
-	sc.mu.RUnlock()
+	c, err := yaml.Marshal(conf)
 	if err != nil {
 		t.Errorf("Error marshaling config: %v", err)
 	}
@@ -103,8 +94,8 @@ func TestEnvSecrets(t *testing.T) {
 	}
 
 	// we check whether vars we set are resolved correctly in config
-	for i := range sc.C.Auths {
-		if sc.C.Auths[i].Username != "snmp_username" || sc.C.Auths[i].Password != "snmp_password" || sc.C.Auths[i].PrivPassword != "snmp_priv_password" {
+	for i := range conf.Auths {
+		if conf.Auths[i].Username != "snmp_username" || conf.Auths[i].Password != "snmp_password" || conf.Auths[i].PrivPassword != "snmp_priv_password" {
 			t.Fatal("failed to resolve secrets from env vars")
 		}
 	}
@@ -136,14 +127,13 @@ func TestEnvSecretsEmpty(t *testing.T) {
 	t.Setenv("ENV_PASSWORD", "")
 	t.Setenv("ENV_PRIV_PASSWORD", "")
 
-	sc := &SafeConfig{}
-	err := sc.ReloadConfig(nopLogger, []string{"testdata/snmp-auth-envvars.yml"}, true)
+	conf, err := config.LoadFile(nopLogger, []string{"testdata/snmp-auth-envvars.yml"}, true)
 	if err != nil {
 		t.Fatalf("Error loading config with empty env vars: %v", err)
 	}
 
-	for i := range sc.C.Auths {
-		if sc.C.Auths[i].Username != "snmp_" || sc.C.Auths[i].Password != "" || sc.C.Auths[i].PrivPassword != "" {
+	for i := range conf.Auths {
+		if conf.Auths[i].Username != "snmp_" || conf.Auths[i].Password != "" || conf.Auths[i].PrivPassword != "" {
 			t.Fatal("failed to resolve empty env vars")
 		}
 	}
@@ -151,8 +141,7 @@ func TestEnvSecretsEmpty(t *testing.T) {
 
 // When SNMPv2 was specified without credentials
 func TestEnvSecretsNotSpecified(t *testing.T) {
-	sc := &SafeConfig{}
-	err := sc.ReloadConfig(nopLogger, []string{"testdata/snmp-auth-v2nocreds.yml"}, true)
+	_, err := config.LoadFile(nopLogger, []string{"testdata/snmp-auth-v2nocreds.yml"}, true)
 	if err != nil {
 		t.Errorf("Error loading config %v: %v", "testdata/snmp-auth-v2nocreds.yml", err)
 	}
