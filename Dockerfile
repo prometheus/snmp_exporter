@@ -21,5 +21,6 @@ COPY NOTICE         /NOTICE
 
 
 EXPOSE      9116
+WORKDIR     /etc/snmp_exporter
 ENTRYPOINT  [ "/bin/snmp_exporter" ]
 CMD         [ "--config.file=/etc/snmp_exporter/snmp.yml" ]
