@@ -14,6 +14,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -207,6 +208,12 @@ func (sc *SafeConfig) ReloadConfig(logger *slog.Logger, configFile []string, exp
 	conf, err := config.LoadFile(logger, configFile, expandEnvVars)
 	if err != nil {
 		return err
+	}
+	if len(conf.Modules) == 0 {
+		return errors.New("configuration is missing Modules; did you provide any configuration file?")
+	}
+	if len(conf.Auths) == 0 {
+		return errors.New("configuration is missing Auths")
 	}
 	sc.mu.Lock()
 	sc.C = conf
