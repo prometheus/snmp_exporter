@@ -1,0 +1,79 @@
+name: Bug report
+description: The exporter or generator does not behave as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For usage questions, please use the links on the previous page instead of opening a bug report.
+
+        **Redact community strings, usernames, passwords, IP addresses and hostnames before you submit.** SNMP packet debug output can contain them, including hex encoded in raw packet dumps.
+  - type: input
+    id: version
+    attributes:
+      label: snmp_exporter version
+      description: Output of `snmp_exporter --version`. If you build from source, include the commit.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Host operating system
+      description: Output of `uname -a`, or the container image and platform.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Vendor, model and firmware version.
+    validations:
+      required: true
+  - type: dropdown
+    id: snmp-version
+    attributes:
+      label: SNMP version
+      options:
+        - v1
+        - v2c
+        - v3
+        - Not related to a device
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: The relevant parts of `generator.yml` or `snmp.yml`, and the scrape URL. Remove all credentials.
+      render: yaml
+  - type: textarea
+    id: snmpwalk
+    attributes:
+      label: snmpwalk output
+      description: Output of `snmpwalk` or `snmpbulkwalk` with `-On` for the affected OIDs.
+      render: text
+  - type: textarea
+    id: debug
+    attributes:
+      label: Logs and SNMP packet debug
+      description: |
+        Start the exporter with `--log.level=debug`. To include the SNMP packet trace, either
+        add `--snmp.debug-packets` to enable it for all scrapes, or add `&snmp_debug_packets=true`
+        to a single scrape URL, for example:
+        `http://localhost:9116/snmp?target=192.0.2.1&module=if_mib&snmp_debug_packets=true`
+
+        The packet trace is written to the exporter log, so it needs `--log.level=debug` in both cases.
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to see?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What did you see instead?
+      description: Include error messages and the relevant lines of the scrape output.
+    validations:
+      required: true

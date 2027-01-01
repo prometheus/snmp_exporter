@@ -1,0 +1,34 @@
+name: Device support
+description: Ask for help with, or propose a module for, a device that is not covered yet.
+labels: [feature-request]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Redact community strings, passwords, IP addresses, serial numbers and hostnames before you submit.**
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Vendor, model and firmware version.
+    validations:
+      required: true
+  - type: textarea
+    id: mibs
+    attributes:
+      label: MIBs
+      description: Links to the MIB files, and whether they may be redistributed.
+    validations:
+      required: true
+  - type: textarea
+    id: snmpwalk
+    attributes:
+      label: snmpwalk output
+      description: An excerpt of `snmpwalk -On` for the OIDs you are interested in.
+      render: text
+  - type: textarea
+    id: metrics
+    attributes:
+      label: Which values do you want to monitor?
+    validations:
+      required: true
