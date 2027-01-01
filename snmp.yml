@@ -55275,6 +55275,99 @@ modules:
       oid: 1.3.6.1.4.1.4526.22.411
       type: DisplayString
       help: PSU status messages - 1.3.6.1.4.1.4526.22.411
+  schneider_pm5xx:
+    get:
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.2.1.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.1.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.2.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.3.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.5.1.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.5.2.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.1.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.2.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.3.0
+    - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.4.0
+    metrics:
+    - name: fFrequency
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.2.1
+      type: DisplayString
+      help: Measured System Frequency (Hz) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.2.1
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: lcIa
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.1
+      type: DisplayString
+      help: Measured Load Current - Phase A - (Amps) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.1
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: lcIb
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.2
+      type: DisplayString
+      help: Measured Load Current - Phase B - (Amps) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.2
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: lcIC
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.3
+      type: DisplayString
+      help: Measured Load Current - Phase C - (Amps) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.3.3
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: vVan
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.5.1
+      type: DisplayString
+      help: Measured Line Voltage - Van - (Volts) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.5.1
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: vVbn
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.5.2
+      type: DisplayString
+      help: Measured Line Voltage - Vbn - (Volts) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.5.2
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: pActivePa
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.1
+      type: DisplayString
+      help: Active Power - Phase A - (kW) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.1
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: pActivePb
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.2
+      type: DisplayString
+      help: Active Power - Phase B - (kW) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.2
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: pActivePc
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.3
+      type: DisplayString
+      help: Active Power - Phase C - (kW) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.3
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
+    - name: pActivePtot
+      oid: 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.4
+      type: DisplayString
+      help: Total Active Power - Phase (A,B,C) - (kW) - 1.3.6.1.4.1.3833.1.100.1.3.1.3.7.4
+      regex_extracts:
+        "":
+        - value: $1
+          regex: ^(?:(.*))$
   servertech_sentry3:
     walk:
     - 1.3.6.1.4.1.1718.3.2.2
