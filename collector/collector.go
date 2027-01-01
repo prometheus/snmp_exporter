@@ -789,7 +789,20 @@ func enumAsInfo(metric *config.Metric, value int, labelnames, labelvalues []stri
 	return []prometheus.Metric{newMetric}
 }
 
+// withoutLabel returns copies of labelnames and labelvalues without the label
+// called name.
+func withoutLabel(name string, labelnames, labelvalues []string) ([]string, []string) {
+	i := slices.Index(labelnames, name)
+	if i < 0 {
+		return labelnames, labelvalues
+	}
+	return slices.Delete(slices.Clone(labelnames), i, i+1), slices.Delete(slices.Clone(labelvalues), i, i+1)
+}
+
 func enumAsStateSet(metric *config.Metric, value int, labelnames, labelvalues []string) []prometheus.Metric {
+	// If the metric name is already a label (e.g. the column is also used as a
+	// lookup), drop it, as the state label below replaces it.
+	labelnames, labelvalues = withoutLabel(metric.Name, labelnames, labelvalues)
 	labelnames = append(labelnames, metric.Name)
 	results := []prometheus.Metric{}
 
@@ -827,6 +840,8 @@ func bits(metric *config.Metric, value any, labelnames, labelvalues []string) []
 		return []prometheus.Metric{prometheus.NewInvalidMetric(prometheus.NewDesc("snmp_error", "BITS type was not a BISTRING on the wire.", nil, nil),
 			fmt.Errorf("error for metric %s with labels %v: %T", metric.Name, labelvalues, value))}
 	}
+	// As for EnumAsStateSet, the bit label replaces any label with the metric name.
+	labelnames, labelvalues = withoutLabel(metric.Name, labelnames, labelvalues)
 	labelnames = append(labelnames, metric.Name)
 	results := []prometheus.Metric{}
 

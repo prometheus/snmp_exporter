@@ -617,6 +617,67 @@ func TestPduToSample(t *testing.T) {
 				`Desc{fqName: "test_metric", help: "Help string (Bits)", unit: "", constLabels: {}, variableLabels: {test_metric}} label:{name:"test_metric" value:"missing"} gauge:{value:0}`,
 			},
 		},
+		{
+			// EnumAsStateSet column that is also used as a lookup on its own
+			// table: the lookup label must not be duplicated.
+			pdu: &gosnmp.SnmpPDU{
+				Name:  "1.1.1",
+				Type:  gosnmp.Integer,
+				Value: 2,
+			},
+			indexOids: []int{1},
+			metric: &config.Metric{
+				Name:       "test_metric",
+				Oid:        "1.1",
+				Type:       "EnumAsStateSet",
+				Help:       "Help string",
+				EnumValues: map[int]string{1: "foo", 2: "bar"},
+				Indexes:    []*config.Index{{Labelname: "idx", Type: "gauge"}},
+				Lookups: []*config.Lookup{{
+					Labels:    []string{"idx"},
+					Labelname: "test_metric",
+					Oid:       "1.1",
+					Type:      "EnumAsStateSet",
+				}},
+			},
+			oidToPdu: map[string]gosnmp.SnmpPDU{
+				"1.1.1": {Name: "1.1.1", Type: gosnmp.Integer, Value: 2},
+			},
+			expectedMetrics: []string{
+				`Desc{fqName: "test_metric", help: "Help string (EnumAsStateSet)", unit: "", constLabels: {}, variableLabels: {idx,test_metric}} label:{name:"idx" value:"1"} label:{name:"test_metric" value:"foo"} gauge:{value:0}`,
+				`Desc{fqName: "test_metric", help: "Help string (EnumAsStateSet)", unit: "", constLabels: {}, variableLabels: {idx,test_metric}} label:{name:"idx" value:"1"} label:{name:"test_metric" value:"bar"} gauge:{value:1}`,
+			},
+		},
+		{
+			// Bits column that is also used as a lookup on its own table.
+			pdu: &gosnmp.SnmpPDU{
+				Name:  "1.1.1",
+				Type:  gosnmp.OctetString,
+				Value: []byte{1 << 7},
+			},
+			indexOids: []int{1},
+			metric: &config.Metric{
+				Name:       "test_metric",
+				Oid:        "1.1",
+				Type:       "Bits",
+				Help:       "Help string",
+				EnumValues: map[int]string{0: "foo", 1: "bar"},
+				Indexes:    []*config.Index{{Labelname: "idx", Type: "gauge"}},
+				Lookups: []*config.Lookup{{
+					Labels:    []string{"idx"},
+					Labelname: "test_metric",
+					Oid:       "1.1",
+					Type:      "Bits",
+				}},
+			},
+			oidToPdu: map[string]gosnmp.SnmpPDU{
+				"1.1.1": {Name: "1.1.1", Type: gosnmp.OctetString, Value: []byte{1 << 7}},
+			},
+			expectedMetrics: []string{
+				`Desc{fqName: "test_metric", help: "Help string (Bits)", unit: "", constLabels: {}, variableLabels: {idx,test_metric}} label:{name:"idx" value:"1"} label:{name:"test_metric" value:"foo"} gauge:{value:1}`,
+				`Desc{fqName: "test_metric", help: "Help string (Bits)", unit: "", constLabels: {}, variableLabels: {idx,test_metric}} label:{name:"idx" value:"1"} label:{name:"test_metric" value:"bar"} gauge:{value:0}`,
+			},
+		},
 	}
 
 	for _, c := range cases {
