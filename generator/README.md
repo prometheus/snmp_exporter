@@ -175,6 +175,10 @@ modules:
         datetime_pattern: # Used if type = ParseDateAndTime. Uses the strptime format (See: man 3 strptime)
         offset: 1.0 # Add the value to the same. Applied after scale.
         scale: 1.0 # Scale the value of the sample by this value.
+        scale_from: # Scale the value by factors read from other objects in the same table row. See below.
+          - oid: entPhySensorScale # Object name or numeric OID in the same table as the metric.
+            exponent_multiplier: 3 # The factor is 10^(exponent_multiplier * value + exponent_offset). Defaults to 1.
+            exponent_offset: -27   # Defaults to 0.
         type: DisplayString # Override the metric type, possible types are:
                              #   gauge:   An integer with type gauge.
                              #   counter: An integer with type counter.
@@ -275,6 +279,43 @@ a device type, the name of a colour etc. It is important that this value is cons
 to alert on. For example the link state, is it up or down, is it in an error state,
 whether a panel is open or closed etc. Please be careful to not use this for high
 cardinality values as it will generate 1 time series per possible value.
+
+### Scale factors from other objects
+
+Some tables report a value together with the scale that applies to it in
+another column of the same row. The ENTITY-SENSOR-MIB is the usual example: the
+actual reading of `entPhySensorValue` is
+`entPhySensorValue * 10^(3 * (entPhySensorScale - 9) - entPhySensorPrecision)`.
+
+The `scale_from` override reads each listed object at the same index as the
+metric and multiplies the sample by `10^(exponent_multiplier * value + exponent_offset)`.
+`exponent_multiplier` defaults to 1 and `exponent_offset` to 0. The source
+object is added to the walk automatically and must be an integer in the same
+table as the metric. The factors combine with the static `scale` and `offset`
+options, with `offset` applied last.
+
+```yaml
+modules:
+  entity_sensors:
+    walk: [entPhySensorValue]
+    lookups:
+      - source_indexes: [entPhysicalIndex]
+        lookup: entPhysicalDescr
+    overrides:
+      entPhysicalDescr: {ignore: true}
+      entPhySensorValue:
+        scale_from:
+          - oid: entPhySensorScale      # units(9) is 1, milli(8) is 10^-3, kilo(10) is 10^3.
+            exponent_multiplier: 3
+            exponent_offset: -27
+          - oid: entPhySensorPrecision  # The number of decimal places in the value.
+            exponent_multiplier: -1
+```
+
+If a source object is missing for a row, or is not an integer, the sample for
+that row is dropped instead of being exported unscaled. Like `scale`, the
+option only applies to numeric values and values taken from `regex_extracts`,
+not to the enum and bit types.
 
 ### DISPLAY-HINT for OctetString
 

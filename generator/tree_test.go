@@ -2473,3 +2473,135 @@ func TestGenerateConfigModuleChainedLookupIndexType(t *testing.T) {
 		t.Fatalf("Expected 'cannot use lookup' error, got: %s", err)
 	}
 }
+
+func scaleFromTestTree() *Node {
+	return &Node{
+		Oid: "1", Label: "root",
+		Children: []*Node{
+			{
+				Oid: "1.1", Label: "sensorTable",
+				Children: []*Node{
+					{
+						Oid: "1.1.1", Label: "sensorEntry", Indexes: []string{"sensorIndex"},
+						Children: []*Node{
+							{Oid: "1.1.1.1", Access: "ACCESS_NOACCESS", Label: "sensorIndex", Type: "INTEGER"},
+							{Oid: "1.1.1.2", Access: "ACCESS_READONLY", Label: "sensorScale", Type: "INTEGER"},
+							{Oid: "1.1.1.3", Access: "ACCESS_READONLY", Label: "sensorPrecision", Type: "INTEGER"},
+							{Oid: "1.1.1.4", Access: "ACCESS_READONLY", Label: "sensorValue", Type: "INTEGER"},
+						},
+					},
+				},
+			},
+			{
+				Oid: "1.2", Label: "otherTable",
+				Children: []*Node{
+					{
+						Oid: "1.2.1", Label: "otherEntry", Indexes: []string{"otherIndex"},
+						Children: []*Node{
+							{Oid: "1.2.1.1", Access: "ACCESS_NOACCESS", Label: "otherIndex", Type: "INTEGER"},
+							{Oid: "1.2.1.2", Access: "ACCESS_READONLY", Label: "otherScale", Type: "INTEGER"},
+						},
+					},
+				},
+			},
+		},
+	}
+}
+
+func TestGenerateConfigModuleScaleFrom(t *testing.T) {
+	overrides := map[string]MetricOverrides{
+		"sensorValue": {
+			ScaleFrom: []*ScaleFrom{
+				{Oid: "sensorScale", ExponentMultiplier: 3, ExponentOffset: -27},
+				{Oid: "sensorPrecision", ExponentMultiplier: -1},
+			},
+		},
+	}
+	cases := []struct {
+		name     string
+		walk     []string
+		filters  config.Filters
+		wantWalk []string
+		wantGet  []string
+	}{
+		{
+			// The scale objects are walked even though only the value was asked for.
+			name:     "walk",
+			walk:     []string{"sensorValue"},
+			wantWalk: []string{"1.1.1.2", "1.1.1.3", "1.1.1.4"},
+		},
+		{
+			name:     "walk whole table",
+			walk:     []string{"sensorTable"},
+			wantWalk: []string{"1.1"},
+		},
+		{
+			name:    "static filter on the value is applied to the scale objects",
+			walk:    []string{"sensorValue"},
+			filters: config.Filters{Static: []config.StaticFilter{{Targets: []string{"sensorValue"}, Indices: []string{"5"}}}},
+			wantGet: []string{"1.1.1.2.5", "1.1.1.3.5", "1.1.1.4.5"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			node := scaleFromTestTree()
+			nameToNode := prepareTree(node, promslog.NewNopLogger())
+			cfg := &ModuleConfig{Walk: c.walk, Overrides: overrides, Filters: c.filters}
+			out, err := generateConfigModule(cfg, node, nameToNode, promslog.NewNopLogger())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(out.Walk, c.wantWalk) {
+				t.Errorf("walk: got %v, want %v", out.Walk, c.wantWalk)
+			}
+			if !reflect.DeepEqual(out.Get, c.wantGet) {
+				t.Errorf("get: got %v, want %v", out.Get, c.wantGet)
+			}
+			want := []*config.ScaleFrom{
+				{Oid: "1.1.1.2", ExponentMultiplier: 3, ExponentOffset: -27},
+				{Oid: "1.1.1.3", ExponentMultiplier: -1},
+			}
+			found := false
+			for _, m := range out.Metrics {
+				if m.Name != "sensorValue" {
+					if len(m.ScaleFrom) != 0 {
+						t.Errorf("metric %s unexpectedly has scale_from", m.Name)
+					}
+					continue
+				}
+				found = true
+				if !reflect.DeepEqual(m.ScaleFrom, want) {
+					t.Errorf("scale_from: got %+v, want %+v", m.ScaleFrom, want)
+				}
+			}
+			if !found {
+				t.Error("sensorValue metric not generated")
+			}
+		})
+	}
+}
+
+func TestGenerateConfigModuleScaleFromErrors(t *testing.T) {
+	cases := []struct {
+		name    string
+		oid     string
+		wantErr string
+	}{
+		{"unknown object", "noSuchObject", "unknown scale_from object 'noSuchObject'"},
+		{"different table", "otherScale", "must be in the same table"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			node := scaleFromTestTree()
+			nameToNode := prepareTree(node, promslog.NewNopLogger())
+			cfg := &ModuleConfig{
+				Walk:      []string{"sensorValue"},
+				Overrides: map[string]MetricOverrides{"sensorValue": {ScaleFrom: []*ScaleFrom{{Oid: c.oid}}}},
+			}
+			_, err := generateConfigModule(cfg, node, nameToNode, promslog.NewNopLogger())
+			if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+				t.Fatalf("expected error containing %q, got %v", c.wantErr, err)
+			}
+		})
+	}
+}

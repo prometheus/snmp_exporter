@@ -19,6 +19,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/netip"
 	"regexp"
 	"slices"
@@ -708,7 +709,11 @@ func pduToSamples(indexOids []int, pdu *gosnmp.SnmpPDU, metric *config.Metric, o
 		}
 
 		if len(metric.RegexpExtracts) > 0 {
-			return applyRegexExtracts(metric, pduValueAsString(pdu, metricType, metric.DisplayHint, metrics), labelnames, labelvalues, logger)
+			factor, ok := scaleFromFactor(indexOids, metric, oidToPdu, logger)
+			if !ok {
+				return []prometheus.Metric{}
+			}
+			return applyRegexExtracts(metric, pduValueAsString(pdu, metricType, metric.DisplayHint, metrics), factor, labelnames, labelvalues, logger)
 		}
 		// For strings we put the value as a label with the same name as the metric.
 		// If the name is already an index, we do not need to set it again.
@@ -718,9 +723,14 @@ func pduToSamples(indexOids []int, pdu *gosnmp.SnmpPDU, metric *config.Metric, o
 		}
 	}
 
+	factor, ok := scaleFromFactor(indexOids, metric, oidToPdu, logger)
+	if !ok {
+		return []prometheus.Metric{}
+	}
 	if metric.Scale != 0.0 {
 		value *= metric.Scale
 	}
+	value *= factor
 	value += metric.Offset
 
 	sample, err := prometheus.NewConstMetric(prometheus.NewDesc(metric.Name, metric.Help, labelnames, nil),
@@ -733,7 +743,36 @@ func pduToSamples(indexOids []int, pdu *gosnmp.SnmpPDU, metric *config.Metric, o
 	return []prometheus.Metric{sample}
 }
 
-func applyRegexExtracts(metric *config.Metric, pduValue string, labelnames, labelvalues []string, logger *slog.Logger) []prometheus.Metric {
+// scaleFromFactor returns the product of the scale factors read from the
+// metric's scale_from objects, which are looked up at the same index as the
+// metric. It returns false if a source object is missing or not an integer, in
+// which case the sample must be dropped rather than exported unscaled.
+func scaleFromFactor(indexOids []int, metric *config.Metric, oidToPdu map[string]gosnmp.SnmpPDU, logger *slog.Logger) (float64, bool) {
+	factor := 1.0
+	for _, s := range metric.ScaleFrom {
+		oid := fmt.Sprintf("%s.%s", s.Oid, listToOid(indexOids))
+		pdu, ok := oidToPdu[oid]
+		if !ok {
+			logger.Debug("Unable to find scale_from object for metric", "oid", oid, "metric", metric.Name)
+			return 0, false
+		}
+		switch pdu.Type {
+		case gosnmp.Integer, gosnmp.Gauge32, gosnmp.Uinteger32, gosnmp.Counter32, gosnmp.Counter64:
+		default:
+			logger.Debug("Unsupported type for scale_from object", "oid", oid, "type", pdu.Type, "metric", metric.Name)
+			return 0, false
+		}
+		m := s.Multiplier(getPduValue(&pdu))
+		if m == 0 || math.IsInf(m, 0) || math.IsNaN(m) {
+			logger.Debug("Out of range scale_from value", "oid", oid, "metric", metric.Name)
+			return 0, false
+		}
+		factor *= m
+	}
+	return factor, true
+}
+
+func applyRegexExtracts(metric *config.Metric, pduValue string, factor float64, labelnames, labelvalues []string, logger *slog.Logger) []prometheus.Metric {
 	results := []prometheus.Metric{}
 	for name, strMetricSlice := range metric.RegexpExtracts {
 		for _, strMetric := range strMetricSlice {
@@ -751,6 +790,7 @@ func applyRegexExtracts(metric *config.Metric, pduValue string, labelnames, labe
 			if metric.Scale != 0.0 {
 				v *= metric.Scale
 			}
+			v *= factor
 			v += metric.Offset
 			newMetric, err := prometheus.NewConstMetric(prometheus.NewDesc(metric.Name+name, metric.Help+" (regex extracted)", labelnames, nil),
 				prometheus.GaugeValue, v, labelvalues...)
