@@ -878,6 +878,16 @@ func TestPduValueAsString(t *testing.T) {
 			result: "00:1A:2B:3C:4D:5E",
 		},
 		{
+			pdu:    &gosnmp.SnmpPDU{Value: []byte{0x00, 0x1a, 0x2b, 0xff, 0xfe, 0x3c, 0x4d, 0x5e}},
+			typ:    "PhysAddress48",
+			result: "00:1A:2B:FF:FE:3C:4D:5E",
+		},
+		{
+			pdu:    &gosnmp.SnmpPDU{Value: []byte{}},
+			typ:    "PhysAddress48",
+			result: "",
+		},
+		{
 			pdu:         &gosnmp.SnmpPDU{Value: []byte{192, 168, 1, 1}},
 			typ:         "OctetString",
 			displayHint: "1d.1d.1d.1d",

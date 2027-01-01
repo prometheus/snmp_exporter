@@ -895,6 +895,16 @@ func pduValueAsString(pdu *gosnmp.SnmpPDU, typ, displayHint string, metrics Metr
 			}
 			// Fall through to default formatting on parse error
 		}
+		if typ == "PhysAddress48" {
+			// Unlike an index, a value carries its own length. Render every
+			// octet so addresses that are not 6 bytes long (e.g. EUI-64 or
+			// empty ifPhysAddress values) are not truncated or zero padded.
+			parts := make([]string, len(v))
+			for i, o := range v {
+				parts[i] = fmt.Sprintf("%02X", o)
+			}
+			return strings.Join(parts, ":")
+		}
 		if typ == "" || typ == "Bits" {
 			typ = "OctetString"
 		}
