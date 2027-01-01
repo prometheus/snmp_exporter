@@ -375,6 +375,9 @@ func (c Collector) collect(ch chan<- prometheus.Metric, logger *slog.Logger, cli
 			g.Timeout = module.WalkParams.Timeout
 			g.MaxRepetitions = module.WalkParams.MaxRepetitions
 			g.UseUnconnectedUDPSocket = module.WalkParams.UseUnconnectedUDPSocket
+			// The client is shared between modules, so clear the previous
+			// module's option instead of leaving it set.
+			g.AppOpts = nil
 			if module.WalkParams.AllowNonIncreasingOIDs {
 				g.AppOpts = map[string]any{
 					"c": true,
